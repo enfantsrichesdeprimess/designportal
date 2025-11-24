@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Мои заявки - Design.pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Мои заявки</h1>
+    <a href="{% url 'create_application' %}" class="btn btn-primary">Создать заявку</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Фильтр заявок</h5>
+        <div class="btn-group" role="group">
+            <a href="{% url 'my_applications' %}" class="btn btn-outline-primary {% if not status_filter %}active{% endif %}">Все</a>
+            <a href="{% url 'my_applications' %}?status=new" class="btn btn-outline-primary {% if status_filter == 'new' %}active{% endif %}">Новые</a>
+            <a href="{% url 'my_applications' %}?status=in_progress" class="btn btn-outline-primary {% if status_filter == 'in_progress' %}active{% endif %}">В работе</a>
+            <a href="{% url 'my_applications' %}?status=completed" class="btn btn-outline-primary {% if status_filter == 'completed' %}active{% endif %}">Выполненные</a>
+        </div>
+    </div>
+</div>
+
+{% if applications %}
+<div class="row">
+    {% for application in applications %}
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            {% if application.image %}
+            <img src="{{ application.image.url }}" class="card-img-top" alt="{{ application.title }}" style="height: 200px; object-fit: cover;">
+            {% endif %}
+            <div class="card-body">
+                <h5 class="card-title">{{ application.title }}</h5>
+                <p class="card-text">{{ application.description|truncatewords:20 }}</p>
+
+                <div class="mb-2">
+                    <span class="badge
+                        {% if application.status == 'new' %}bg-primary
+                        {% elif application.status == 'in_progress' %}bg-warning
+                        {% else %}bg-success{% endif %}">
+                        {{ application.get_status_display }}
+                    </span>
+                    <span class="badge bg-secondary">{{ application.category.name }}</span>
+                </div>
+
+                <p class="card-text">
+                    <small class="text-muted">Создано: {{ application.created_at|date:"d.m.Y H:i" }}</small>
+                </p>
+
+                {% if application.admin_comment %}
+                <div class="alert alert-info mt-2">
+                    <strong>Комментарий администратора:</strong><br>
+                    {{ application.admin_comment }}
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                {% if application.can_be_deleted %}
+                <a href="{% url 'delete_application' application.pk %}" class="btn btn-danger btn-sm">Удалить</a>
+                {% else %}
+                <button class="btn btn-danger btn-sm" disabled>Удалить</button>
+                <small class="text-muted">Нельзя удалить заявку в работе</small>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+    <h4>У вас пока нет заявок</h4>
+    <p>Создайте свою первую заявку на дизайн помещения.</p>
+    <a href="{% url 'create_application' %}" class="btn btn-primary">Создать заявку</a>
+</div>
+{% endif %}
+{% endblock %}

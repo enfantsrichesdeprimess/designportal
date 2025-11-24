@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h1>Добро пожаловать в дизайн-студию Design.pro</h1>
+        <p class="lead">Загружайте планы помещений и получайте профессиональные дизайн-проекты.</p>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Счетчик заявок</h5>
+                <p class="card-text">Количество заявок в работе: <strong>{{ in_progress_count }}</strong></p>
+            </div>
+        </div>
+
+        <hr>
+
+        <h3>Заявки в работе:</h3>
+        <div class="row">
+            {% for application in completed_applications %}
+            <div class="col-md-6">
+                <div class="card application-card">
+                    {% if application.image %}
+                    <img src="{{ application.image.url }}" class="card-img-top" alt="{{ application.title }}" style="height: 200px; object-fit: cover;">
+                    {% endif %}
+                    <div class="card-body">
+                        <h5 class="card-title">{{ application.title }}</h5>
+                        <p class="card-text">
+                            <small class="text-muted">{{ application.created_at|date:"d.m.Y H:i" }}</small><br>
+                            <span class="badge bg-secondary">{{ application.category.name }}</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <p class="text-muted">Пока нет выполненных заявок.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

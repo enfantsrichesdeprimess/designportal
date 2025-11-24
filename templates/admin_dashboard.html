@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Панель управления - Design.pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Панель управления</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Управление категориями</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Новая категория</label>
+                        <input type="text" name="category_name" class="form-control" placeholder="Введите название категории" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Добавить категорию</button>
+                </form>
+
+                <hr>
+
+                <h6>Существующие категории:</h6>
+                {% if categories %}
+                <ul class="list-group">
+                    {% for category in categories %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ category.name }}
+                        <a href="{% url 'delete_category' category.pk %}" class="btn btn-danger btn-sm">Удалить</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted">Нет категорий</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Все заявки</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="btn-group" role="group">
+                        <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-primary {% if not status_filter %}active{% endif %}">Все</a>
+                        <a href="{% url 'admin_dashboard' %}?status=new" class="btn btn-outline-primary {% if status_filter == 'new' %}active{% endif %}">Новые</a>
+                        <a href="{% url 'admin_dashboard' %}?status=in_progress" class="btn btn-outline-primary {% if status_filter == 'in_progress' %}active{% endif %}">В работе</a>
+                        <a href="{% url 'admin_dashboard' %}?status=completed" class="btn btn-outline-primary {% if status_filter == 'completed' %}active{% endif %}">Выполненные</a>
+                    </div>
+                </div>
+
+                {% if applications %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Название</th>
+                                <th>Пользователь</th>
+                                <th>Категория</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for application in applications %}
+                            <tr>
+                                <td>{{ application.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>{{ application.title }}</td>
+                                <td>{{ application.user.username }}</td>
+                                <td>{{ application.category.name }}</td>
+                                <td>
+                                    <span class="badge
+                                        {% if application.status == 'new' %}bg-primary
+                                        {% elif application.status == 'in_progress' %}bg-warning
+                                        {% else %}bg-success{% endif %}">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal" data-bs-target="#applicationModal{{ application.id }}">
+                                        Изменить статус
+                                    </button>
+                                </td>
+                            </tr>
+
+
+                            <div class="modal fade" id="applicationModal{{ application.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Изменение статуса заявки</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" enctype="multipart/form-data">
+                                            {% csrf_token %}
+                                            <div class="modal-body">
+                                                <input type="hidden" name="application_id" value="{{ application.id }}">
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Статус</label>
+                                                    <select name="status" class="form-select" required>
+                                                        <option value="new" {% if application.status == 'new' %}selected{% endif %}>Новая</option>
+                                                        <option value="in_progress" {% if application.status == 'in_progress' %}selected{% endif %}>Принято в работу</option>
+                                                        <option value="completed" {% if application.status == 'completed' %}selected{% endif %}>Выполнено</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Комментарий администратора</label>
+                                                    <textarea name="admin_comment" class="form-control" rows="3"
+                                                              placeholder="Обязательно при изменении статуса на 'Принято в работу'">{{ application.admin_comment }}</textarea>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Готовый дизайн (только для статуса "Выполнено")</label>
+                                                    <input type="file" name="design_image" class="form-control"
+                                                           accept=".jpg,.jpeg,.png,.bmp">
+                                                    <div class="form-text">Обязательно при изменении статуса на "Выполнено"</div>
+                                                </div>
+
+                                                {% if application.design_image %}
+                                                <div class="mb-3">
+                                                    <label class="form-label">Текущий дизайн:</label>
+                                                    <img src="{{ application.design_image.url }}" class="img-fluid" style="max-height: 150px;">
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                                <button type="submit" class="btn btn-primary">Сохранить</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Заявок не найдено</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
